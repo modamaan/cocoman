@@ -1,9 +1,10 @@
-import React from 'react';
-import { getShopTheLookLooks } from '@/lib/shopify';
-import { ShopTheLookHero } from './lookbook/ShopTheLookHero';
+import React from "react";
+import { getHeroSlides } from "@/lib/shopify";
+import { CinematicCampaignHero } from "./hero/CinematicCampaignHero";
 
 export async function HeroBanner() {
-  const looks = await getShopTheLookLooks();
+  const slides = await getHeroSlides();
+  const primarySlide = slides[0] || null;
 
-  return <ShopTheLookHero looks={looks} />;
+  return <CinematicCampaignHero slide={primarySlide} />;
 }

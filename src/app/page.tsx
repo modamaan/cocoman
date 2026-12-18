@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <main className="flex min-h-screen flex-col items-center">
-      <Suspense fallback={<div className="w-full min-h-[85vh] bg-warm-off-white animate-pulse" />}>
+      <Suspense fallback={<div className="w-full min-h-[100svh] bg-jet-black animate-pulse" />}>
         <HeroBanner />
       </Suspense>
       <DiscoverCollections />

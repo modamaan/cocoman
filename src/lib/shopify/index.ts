@@ -236,9 +236,21 @@ export type HeroSlide = {
   image?: { url: string; altText: string; width: number; height: number };
   mobileImage?: { url: string; altText: string; width: number; height: number };
   ultraLargeImage?: { url: string; altText: string; width: number; height: number };
+  posterImage?: { url: string; altText: string; width: number; height: number };
   video?: { url: string; mimeType: string };
+  mobileVideo?: { url: string; mimeType: string };
+  fabricVideo?: { url: string; mimeType: string };
+  eyebrow?: string;
+  headline?: string;
+  subheadline?: string;
+  ctaLabel?: string;
   buttonLink?: string;
 };
+
+function extractVideoSource(sources?: Array<{ url: string; mimeType: string }>) {
+  if (!sources || sources.length === 0) return undefined;
+  return sources.find((s) => s.mimeType === 'video/mp4') || sources[0];
+}
 
 export async function getHeroSlides(): Promise<HeroSlide[]> {
   try {
@@ -256,19 +268,29 @@ export async function getHeroSlides(): Promise<HeroSlide[]> {
       const slide: HeroSlide = { id: edge.node.id };
 
       for (const field of fields) {
-        if (field.key === 'button_link') {
-          slide.buttonLink = field.value;
-        }
+        if (field.key === 'button_link') slide.buttonLink = field.value;
+        if (field.key === 'eyebrow') slide.eyebrow = field.value;
+        if (field.key === 'headline') slide.headline = field.value;
+        if (field.key === 'subheadline') slide.subheadline = field.value;
+        if (field.key === 'cta_label') slide.ctaLabel = field.value;
+
         if (field.key === 'image' && field.reference?.image) {
           slide.image = field.reference.image;
         }
         if (field.key === 'mobile_image' && field.reference?.image) {
           slide.mobileImage = field.reference.image;
         }
+        if (field.key === 'poster_image' && field.reference?.image) {
+          slide.posterImage = field.reference.image;
+        }
         if (field.key === 'video' && field.reference?.sources) {
-          // Find MP4 or fallback to first source
-          const mp4 = field.reference.sources.find((s: any) => s.mimeType === 'video/mp4');
-          slide.video = mp4 || field.reference.sources[0];
+          slide.video = extractVideoSource(field.reference.sources);
+        }
+        if (field.key === 'mobile_video' && field.reference?.sources) {
+          slide.mobileVideo = extractVideoSource(field.reference.sources);
+        }
+        if (field.key === 'fabric_video' && field.reference?.sources) {
+          slide.fabricVideo = extractVideoSource(field.reference.sources);
         }
       }
 
