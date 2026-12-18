@@ -15,15 +15,15 @@ export type CampaignStageProps = {
 };
 
 const FALLBACK_FRAMES = {
+  fabric: "/images/hero-campaign/scene-3-fabric.png",
   intro: "/images/hero-campaign/scene-1-intro.jpg",
   reveal: "/images/hero-campaign/scene-2-reveal.jpg",
-  fabric: "/images/hero-campaign/scene-3-fabric.jpg",
   hero: "/images/hero-campaign/scene-4-hero.jpg",
 } as const;
 
 /**
  * Renders either a Shopify CMS HTML5 campaign video stage (scroll-synced + lazy macro clip)
- * or the seamless 4-scene photorealistic generated fallback sequence when no MP4 is provided.
+ * or the seamless 4-scene photorealistic generated sequence starting with the macro crest/fabric shot.
  */
 export function CampaignVideoStage({
   smoothProgress,
@@ -38,11 +38,11 @@ export function CampaignVideoStage({
   const fabricVideoRef = useRef<HTMLVideoElement>(null);
   const [fabricLoaded, setFabricLoaded] = useState(false);
 
-  // Lazy-load the supporting macro fabric video only once scroll nears Scene 3 (>= 0.40)
+  // Lazy-load the supporting macro fabric video when present
   useEffect(() => {
     if (!fabricVideoUrl) return;
     const unsubscribe = smoothProgress.on("change", (val) => {
-      if (val >= 0.38 && !fabricLoaded) {
+      if (val >= 0.05 && !fabricLoaded) {
         setFabricLoaded(true);
       }
     });
@@ -55,7 +55,7 @@ export function CampaignVideoStage({
     }
   }, [fabricLoaded]);
 
-  // Scrub primary HTML5 video smoothly when scroll changes (only if Shopify MP4 is supplied)
+  // Scrub primary HTML5 video smoothly when scroll changes (if Shopify MP4 is supplied)
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !videoUrl || reducedMotion) return;
@@ -72,23 +72,27 @@ export function CampaignVideoStage({
     return () => unsubscribe();
   }, [smoothProgress, videoUrl, reducedMotion]);
 
-  // GPU-only opacity & camera push-in transforms across the 4 scroll beats (0..1)
-  const introOpacity = useTransform(smoothProgress, [0, 0.24, 0.34], [1, 1, 0]);
-  const introScale = useTransform(smoothProgress, [0, 0.34], [1.0, 1.09]);
+  // GPU-only opacity & camera transforms across the 4 scroll beats:
+  // 01 Macro Crest & Fabric (0.00 -> 0.30)
+  const fabricOpacity = useTransform(smoothProgress, [0, 0.22, 0.32], [1, 1, 0]);
+  const fabricScale = useTransform(smoothProgress, [0, 0.32], [1.0, 1.08]);
 
-  const revealOpacity = useTransform(smoothProgress, [0.20, 0.32, 0.52, 0.62], [0, 1, 1, 0]);
-  const revealScale = useTransform(smoothProgress, [0.20, 0.42, 0.62], [1.04, 1.0, 1.06]);
-  const glintOpacity = useTransform(smoothProgress, [0.32, 0.42, 0.52], [0, 0.45, 0]);
+  // 02 Side/Back Silhouette in Blue Rim Light (0.20 -> 0.58)
+  const introOpacity = useTransform(smoothProgress, [0.18, 0.30, 0.50, 0.60], [0, 1, 1, 0]);
+  const introScale = useTransform(smoothProgress, [0.18, 0.40, 0.60], [1.05, 1.0, 1.06]);
 
-  const fabricOpacity = useTransform(smoothProgress, [0.50, 0.60, 0.76, 0.85], [0, 1, 1, 0]);
-  const fabricScale = useTransform(smoothProgress, [0.50, 0.72, 0.85], [1.0, 1.11, 1.16]);
+  // 03 Front-Facing Hero Turn Reveal & Sunglasses Glint (0.48 -> 0.84)
+  const revealOpacity = useTransform(smoothProgress, [0.46, 0.58, 0.74, 0.84], [0, 1, 1, 0]);
+  const revealScale = useTransform(smoothProgress, [0.46, 0.66, 0.84], [1.04, 1.0, 1.06]);
+  const glintOpacity = useTransform(smoothProgress, [0.56, 0.66, 0.76], [0, 0.45, 0]);
 
-  const heroOpacity = useTransform(smoothProgress, [0.75, 0.85, 1.0], [0, 1, 1]);
-  const heroScale = useTransform(smoothProgress, [0.75, 0.90, 1.0], [1.06, 1.0, 1.02]);
+  // 04 Full-Body Confident Hero Composition (0.74 -> 1.00)
+  const heroOpacity = useTransform(smoothProgress, [0.72, 0.82, 1.0], [0, 1, 1]);
+  const heroScale = useTransform(smoothProgress, [0.72, 0.88, 1.0], [1.05, 1.0, 1.02]);
 
   // Atmospheric blue rim-light & smoke parallax
   const smokeX = useTransform(smoothProgress, [0, 1], ["0%", "-6%"]);
-  const rimPulse = useTransform(smoothProgress, [0, 0.25, 0.6, 1], [0.55, 0.85, 0.45, 0.7]);
+  const rimPulse = useTransform(smoothProgress, [0, 0.3, 0.65, 1], [0.48, 0.82, 0.65, 0.7]);
 
   const activeVideoSrc = videoUrl || mobileVideoUrl;
 
@@ -111,19 +115,19 @@ export function CampaignVideoStage({
             <video
               ref={videoRef}
               src={videoUrl}
-              poster={posterUrl || FALLBACK_FRAMES.reveal}
+              poster={posterUrl || FALLBACK_FRAMES.fabric}
               autoPlay
               muted
               loop
               playsInline
               preload="metadata"
-              className={`${mobileVideoUrl ? "hidden md:block" : "block"} w-full h-full object-cover object-[64%_16%] md:object-[66%_18%]`}
+              className={`${mobileVideoUrl ? "hidden md:block" : "block"} w-full h-full object-cover object-[70%_16%] md:object-center`}
             />
           )}
           {mobileVideoUrl && (
             <video
               src={mobileVideoUrl}
-              poster={posterUrl || FALLBACK_FRAMES.reveal}
+              poster={posterUrl || FALLBACK_FRAMES.fabric}
               autoPlay
               muted
               loop
@@ -133,7 +137,6 @@ export function CampaignVideoStage({
             />
           )}
 
-          {/* Optional Lazy-Loaded Macro Fabric Showcase Video for Scene 3 */}
           {fabricVideoUrl && (
             <motion.div
               style={{ opacity: reducedMotion ? 0 : fabricOpacity }}
@@ -152,27 +155,42 @@ export function CampaignVideoStage({
           )}
         </div>
       ) : (
-        /* Fallback Path: Seamless 4-Scene Photorealistic Sequence */
+        /* Fallback Path: 4-Scene Sequence Starting with Chest Crest & Macro Cotton Detail */
         <div className="relative w-full h-full">
-          {/* Scene 1: Side / Three-Quarter Silhouette in Midnight Blue Rim Light (0 - 3s) */}
+          {/* Scene 01 (First Image): Macro 320GSM Cotton, Ribbed Collar & Chest Crown Emblem */}
+          {!reducedMotion && (
+            <motion.div
+              style={{ opacity: fabricOpacity, scale: fabricScale }}
+              className="absolute inset-0 will-change-transform"
+            >
+              <motion.img
+                src={FALLBACK_FRAMES.fabric}
+                alt={`${headline} — Macro 320GSM heavyweight cotton tee with Cocoman crown chest emblem`}
+                fetchPriority="high"
+                decoding="async"
+                animate={{ scale: [1, 1.028, 1] }}
+                transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+                className="w-full h-full object-cover object-[76%_45%] md:object-center will-change-transform"
+              />
+            </motion.div>
+          )}
+
+          {/* Scene 02: Side / Three-Quarter Back Silhouette in Midnight Blue Rim Light */}
           {!reducedMotion && (
             <motion.div
               style={{ opacity: introOpacity, scale: introScale }}
               className="absolute inset-0 will-change-transform"
             >
-              <motion.img
+              <img
                 src={FALLBACK_FRAMES.intro}
-                alt={`${headline} — Matte black heavyweight streetwear silhouette`}
-                fetchPriority="high"
+                alt={`${headline} — Matte black heavyweight streetwear silhouette with nape crown print`}
                 decoding="async"
-                animate={{ scale: [1, 1.028, 1] }}
-                transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-                className="w-full h-full object-cover object-[64%_15%] md:object-[66%_16%] will-change-transform"
+                className="w-full h-full object-cover object-[71%_14%] md:object-center"
               />
             </motion.div>
           )}
 
-          {/* Scene 2: Hero Turn Reveal & Sunglasses Light Reflection (3 - 6s) */}
+          {/* Scene 03: Front-Facing Hero Turn Reveal & Sunglasses Light Reflection */}
           {!reducedMotion && (
             <motion.div
               style={{ opacity: revealOpacity, scale: revealScale }}
@@ -180,9 +198,9 @@ export function CampaignVideoStage({
             >
               <img
                 src={FALLBACK_FRAMES.reveal}
-                alt={`${headline} — Model in matte black oversized tee and sunglasses`}
+                alt={`${headline} — Model in matte black oversized tee, chest crest, and sunglasses`}
                 decoding="async"
-                className="w-full h-full object-cover object-[62%_14%] md:object-[65%_14%]"
+                className="w-full h-full object-cover object-[70%_14%] md:object-center"
               />
               {/* Subtle studio light glint across sunglasses plane */}
               <motion.div
@@ -193,23 +211,7 @@ export function CampaignVideoStage({
             </motion.div>
           )}
 
-          {/* Scene 3: Macro Heavyweight 320GSM Cotton Weave, Collar & Stitching (6 - 9s) */}
-          {!reducedMotion && (
-            <motion.div
-              style={{ opacity: fabricOpacity, scale: fabricScale }}
-              className="absolute inset-0 will-change-transform"
-            >
-              <img
-                src={FALLBACK_FRAMES.fabric}
-                alt="Macro detail of 320GSM heavyweight cotton weave, thick ribbed collar, and shoulder seam stitching"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover object-[66%_36%] md:object-center"
-              />
-            </motion.div>
-          )}
-
-          {/* Scene 4: Final Full-Body Confident Hero Composition (9 - 12s / Reduced Motion Default) */}
+          {/* Scene 04: Final Full-Body Confident Hero Composition */}
           <motion.div
             style={{
               opacity: reducedMotion ? 1 : heroOpacity,
@@ -221,7 +223,7 @@ export function CampaignVideoStage({
               src={FALLBACK_FRAMES.hero}
               alt="Full-body Cocoman streetwear campaign look in matte black oversized tee and wide-leg trousers"
               decoding="async"
-              className="w-full h-full object-cover object-[62%_14%] md:object-[65%_16%]"
+              className="w-full h-full object-cover object-[73%_14%] md:object-center"
             />
           </motion.div>
         </div>
@@ -246,12 +248,7 @@ export function CampaignVideoStage({
       />
       <div
         aria-hidden="true"
-        className="block md:hidden absolute inset-0 pointer-events-none bg-gradient-to-t from-[#0B0B0B]/95 via-[#0B0B0B]/55 via-42% to-transparent"
-      />
-      {/* Top edge subtle blend into sticky Header */}
-      <div
-        aria-hidden="true"
-        className="absolute top-0 inset-x-0 h-24 pointer-events-none bg-gradient-to-b from-[#0B0B0B]/70 to-transparent"
+        className="block md:hidden absolute inset-0 pointer-events-none bg-gradient-to-t from-[#0B0B0B]/95 via-[#0B0B0B]/55 via-38% to-transparent"
       />
     </div>
   );

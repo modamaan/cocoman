@@ -13,9 +13,9 @@ type CinematicCampaignHeroProps = {
 };
 
 /**
- * Full-screen 100svh sticky cinematic streetwear hero driven by vertical scroll progress.
- * Scrubs smoothly through Intro -> Reveal -> Macro Heavyweight Cotton -> Final Campaign Stance,
- * then releases cleanly into DiscoverCollections.
+ * Full-screen sticky cinematic streetwear hero driven by vertical scroll progress.
+ * Opens on the macro chest-crest & 320GSM fabric close-up, then scrubs smoothly
+ * through Silhouette -> Turn Reveal -> Full-Body Campaign Stance.
  */
 export function CinematicCampaignHero({ slide }: CinematicCampaignHeroProps) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -38,7 +38,7 @@ export function CinematicCampaignHero({ slide }: CinematicCampaignHeroProps) {
 
     const unsubscribe = smoothProgress.on("change", (val) => {
       const nextScene =
-        val >= 0.78 ? 3 : val >= 0.52 ? 2 : val >= 0.24 ? 1 : 0;
+        val >= 0.76 ? 3 : val >= 0.50 ? 2 : val >= 0.23 ? 1 : 0;
       setActiveScene((prev) => (prev === nextScene ? prev : nextScene));
     });
 
@@ -62,7 +62,7 @@ export function CinematicCampaignHero({ slide }: CinematicCampaignHeroProps) {
     });
   }, []);
 
-  const eyebrow = slide?.eyebrow || "COCOMAN // EDITION 01";
+  const eyebrow = slide?.eyebrow || "COCOMAN";
   const headline = slide?.headline || "BUILT DIFFERENT.";
   const subheadline = slide?.subheadline || "Made for those who move differently.";
   const ctaLabel = slide?.ctaLabel || "EXPLORE COLLECTION";
@@ -73,10 +73,12 @@ export function CinematicCampaignHero({ slide }: CinematicCampaignHeroProps) {
       ref={trackRef}
       aria-label="Cocoman Campaign Hero"
       className={`relative w-full bg-jet-black text-pure-white ${
-        prefersReducedMotion ? "h-[100svh]" : "h-[300svh] md:h-[340svh]"
+        prefersReducedMotion
+          ? "h-[calc(100svh-60px)] md:h-[calc(100svh-80px)] min-h-[520px]"
+          : "h-[300svh] md:h-[340svh]"
       }`}
     >
-      <div className="sticky top-0 w-full h-[100svh] min-h-[600px] overflow-hidden">
+      <div className="sticky top-[60px] md:top-[80px] w-full h-[calc(100svh-60px)] md:h-[calc(100svh-80px)] min-h-[520px] overflow-hidden">
         <CampaignVideoStage
           smoothProgress={smoothProgress}
           reducedMotion={prefersReducedMotion}
